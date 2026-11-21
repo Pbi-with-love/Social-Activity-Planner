@@ -42,8 +42,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   // --- 403 Forbidden: access denied / not a member ---
 
-  @ExceptionHandler(GroupAccessDeniedException.class)
-  public ProblemDetail handleAccessDenied(GroupAccessDeniedException ex) {
+  @ExceptionHandler({GroupAccessDeniedException.class, ConversationAccessDeniedException.class})
+  public ProblemDetail handleAccessDenied(RuntimeException ex) {
     log.warn("Access denied: {}", ex.getMessage());
 
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
