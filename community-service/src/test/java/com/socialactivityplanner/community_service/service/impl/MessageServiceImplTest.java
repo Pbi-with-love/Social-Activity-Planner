@@ -1,5 +1,6 @@
 package com.socialactivityplanner.community_service.service.impl;
 
+import static com.socialactivityplanner.community_service.TestEntities.withId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -7,7 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.socialactivityplanner.community_service.dto.request.MessageCreateRequest;
+import com.socialactivityplanner.community_service.dto.request.MessageContentRequest;
 import com.socialactivityplanner.community_service.dto.response.MessageResponse;
 import com.socialactivityplanner.community_service.entity.Conversation;
 import com.socialactivityplanner.community_service.entity.ConversationType;
@@ -25,7 +26,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Limit;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class MessageServiceImplTest {
@@ -57,7 +57,7 @@ class MessageServiceImplTest {
 
     assertThrows(
         ConversationAccessDeniedException.class,
-        () -> messageService.sendMessage(conversationId, userId, new MessageCreateRequest("hi")));
+        () -> messageService.sendMessage(conversationId, userId, new MessageContentRequest("hi")));
     verify(messageRepository, never()).save(any());
   }
 
@@ -90,7 +90,7 @@ class MessageServiceImplTest {
         ConversationAccessDeniedException.class,
         () ->
             messageService.editMessage(
-                conversationId, messageId, otherUserId, new MessageCreateRequest("hacked")));
+                conversationId, messageId, otherUserId, new MessageContentRequest("hacked")));
     assertEquals("original", message.getContent());
   }
 
@@ -104,14 +104,9 @@ class MessageServiceImplTest {
 
     MessageResponse response =
         messageService.editMessage(
-            conversationId, messageId, userId, new MessageCreateRequest("edited"));
+            conversationId, messageId, userId, new MessageContentRequest("edited"));
 
     assertEquals("edited", response.content());
     assertEquals(response.updatedAt(), message.getUpdatedAt());
-  }
-
-  static <T> T withId(T entity, UUID id) {
-    ReflectionTestUtils.setField(entity, "id", id);
-    return entity;
   }
 }

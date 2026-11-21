@@ -1,6 +1,6 @@
 package com.socialactivityplanner.community_service.service.impl;
 
-import static com.socialactivityplanner.community_service.service.impl.MessageServiceImplTest.withId;
+import static com.socialactivityplanner.community_service.TestEntities.withId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -56,8 +56,8 @@ class DirectConversationServiceImplTest {
   void requestCreatesPendingChatLookingUpThePairInOrder() {
     when(directConversationRepository.findByUserLowIdAndUserHighId(LOW, HIGH))
         .thenReturn(Optional.empty());
-    when(userRepository.findById(HIGH)).thenReturn(Optional.of(high));
-    when(userRepository.findById(LOW)).thenReturn(Optional.of(low));
+    when(userRepository.getByIdOrThrow(HIGH)).thenReturn(high);
+    when(userRepository.getByIdOrThrow(LOW)).thenReturn(low);
     when(conversationRepository.save(any()))
         .thenAnswer(inv -> withId(inv.<Conversation>getArgument(0), conversationId));
     when(directConversationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -86,8 +86,8 @@ class DirectConversationServiceImplTest {
   void requestToUnknownUserIsNotFound() {
     when(directConversationRepository.findByUserLowIdAndUserHighId(LOW, HIGH))
         .thenReturn(Optional.empty());
-    when(userRepository.findById(LOW)).thenReturn(Optional.of(low));
-    when(userRepository.findById(HIGH)).thenReturn(Optional.empty());
+    when(userRepository.getByIdOrThrow(LOW)).thenReturn(low);
+    when(userRepository.getByIdOrThrow(HIGH)).thenThrow(new ResourceNotFoundException("no user"));
 
     assertThrows(ResourceNotFoundException.class, () -> service.requestConversation(LOW, HIGH));
     verify(conversationRepository, never()).save(any());

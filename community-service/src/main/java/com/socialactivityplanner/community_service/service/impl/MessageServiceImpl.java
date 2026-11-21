@@ -1,6 +1,6 @@
 package com.socialactivityplanner.community_service.service.impl;
 
-import com.socialactivityplanner.community_service.dto.request.MessageCreateRequest;
+import com.socialactivityplanner.community_service.dto.request.MessageContentRequest;
 import com.socialactivityplanner.community_service.dto.response.MessageResponse;
 import com.socialactivityplanner.community_service.entity.Conversation;
 import com.socialactivityplanner.community_service.entity.Message;
@@ -32,13 +32,10 @@ public class MessageServiceImpl implements MessageService {
   @Override
   @Transactional
   public MessageResponse sendMessage(
-      UUID conversationId, UUID userId, MessageCreateRequest request) {
+      UUID conversationId, UUID userId, MessageContentRequest request) {
     Conversation conversation = accessChecker.requireParticipant(conversationId, userId);
 
-    User sender =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+    User sender = userRepository.getByIdOrThrow(userId);
 
     Message saved = messageRepository.save(new Message(conversation, sender, request.content()));
     return MessageMapper.toResponse(saved);
@@ -62,7 +59,7 @@ public class MessageServiceImpl implements MessageService {
   @Override
   @Transactional
   public MessageResponse editMessage(
-      UUID conversationId, UUID messageId, UUID userId, MessageCreateRequest request) {
+      UUID conversationId, UUID messageId, UUID userId, MessageContentRequest request) {
     accessChecker.requireParticipant(conversationId, userId);
 
     Message message =

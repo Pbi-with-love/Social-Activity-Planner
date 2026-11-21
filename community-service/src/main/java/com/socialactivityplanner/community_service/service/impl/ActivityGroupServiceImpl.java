@@ -50,7 +50,7 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
   public ActivityGroupResponse createGroup(UUID userId, ActivityGroupCreateRequest request) {
     Objects.requireNonNull(userId, "userId must not be null");
 
-    User user = findUserOrThrow(userId);
+    User user = userRepository.getByIdOrThrow(userId);
 
     Conversation conversation =
         conversationRepository.save(new Conversation(ConversationType.GROUP));
@@ -87,9 +87,8 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
     requireRole(groupId, userId, OWNER_ONLY, "delete");
 
     // Members are removed through JPA (not only ON DELETE CASCADE) because requireRole loaded the
-    // caller's
-    // membership into the persistence context; Hibernate refuses to flush it pointing at a deleted
-    // group.
+    // caller's membership into the persistence context, and Hibernate refuses to flush a member
+    // that points at a deleted group.
     groupMemberRepository.deleteAll(groupMemberRepository.findByIdGroupId(groupId));
     // The group references the conversation, so it goes first; messages cascade from the
     // conversation.
@@ -111,7 +110,7 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
       throw new GroupAccessDeniedException("Only the group owner can add admins");
     }
 
-    User newMember = findUserOrThrow(request.userId());
+    User newMember = userRepository.getByIdOrThrow(request.userId());
     if (groupMemberRepository.existsByIdGroupIdAndIdUserId(groupId, newMember.getId())) {
       throw new AlreadyMemberException("User is already a member of this group");
     }
@@ -182,12 +181,6 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
     return groupRepository
         .findById(groupId)
         .orElseThrow(() -> new ResourceNotFoundException("Group not found with id: " + groupId));
-  }
-
-  private User findUserOrThrow(UUID userId) {
-    return userRepository
-        .findById(userId)
-        .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
   }
 
   private GroupMember findMemberOrThrow(UUID groupId, UUID memberId) {

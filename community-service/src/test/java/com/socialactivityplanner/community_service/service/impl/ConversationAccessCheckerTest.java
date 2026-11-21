@@ -1,6 +1,6 @@
 package com.socialactivityplanner.community_service.service.impl;
 
-import static com.socialactivityplanner.community_service.service.impl.MessageServiceImplTest.withId;
+import static com.socialactivityplanner.community_service.TestEntities.withId;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;

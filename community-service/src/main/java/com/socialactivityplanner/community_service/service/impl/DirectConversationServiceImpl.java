@@ -41,8 +41,8 @@ public class DirectConversationServiceImpl implements DirectConversationService 
       return DirectConversationMapper.toResponse(existing.get());
     }
 
-    User requester = findUserOrThrow(requesterId);
-    User recipient = findUserOrThrow(recipientId);
+    User requester = userRepository.getByIdOrThrow(requesterId);
+    User recipient = userRepository.getByIdOrThrow(recipientId);
     Conversation conversation =
         conversationRepository.save(new Conversation(ConversationType.DIRECT));
     DirectConversation saved =
@@ -76,11 +76,5 @@ public class DirectConversationServiceImpl implements DirectConversationService 
     return DirectConversation.isBefore(a, b)
         ? directConversationRepository.findByUserLowIdAndUserHighId(a, b)
         : directConversationRepository.findByUserLowIdAndUserHighId(b, a);
-  }
-
-  private User findUserOrThrow(UUID userId) {
-    return userRepository
-        .findById(userId)
-        .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
   }
 }
