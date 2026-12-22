@@ -14,5 +14,5 @@ The prompt gives you `spec=<path> worktree=<abs path> base=<sha> test-sha=<sha>`
 2. Run the spec's `Commands.Test`. It must exit 0.
 3. `git diff --stat <test-sha>..HEAD -- <test paths>` must be empty (tests unchanged since the red commit).
 4. `git diff --name-only <base>..HEAD` must stay inside `Scope.May edit`, and must not touch `docs/memory/`, `docs/specs/`, `.claude/`, or another service's folder.
-5. Read `git diff <base>..HEAD` against each acceptance criterion. Then run a `ponytail:ponytail-review` pass on the same diff: is the logic right, is it safe, is any line not needed? The API must match `CONTRACTS.md` exactly.
+5. Read `git diff <base>..HEAD` against each acceptance criterion. Check it against `.agents/skills/be-spring-boot/SKILL.md`. Then run a `ponytail:ponytail-review` pass on the same diff: is the logic right, is it safe, is any line not needed? The API must match `CONTRACTS.md` exactly.
 6. Reply with `PASS`, or with `FAIL` and at most 10 lines of exact fixes (file:line plus what to change). Leave out nits.
