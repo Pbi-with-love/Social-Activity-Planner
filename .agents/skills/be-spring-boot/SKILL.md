@@ -24,10 +24,11 @@ Copy the style of the nearest existing class first. These rules cover what that 
 - Enums are stored in lowercase through `LowercaseEnumConverter`, to match the CHECK constraints.
 - `@CreationTimestamp` and `@UpdateTimestamp` are set at flush. Before mapping a response that contains them, call `saveAndFlush` (create) or `flush` (update), and map the returned instance; otherwise they are null or old.
 - With `@MapsId` on a single-column id, do not set the id yourself. Spring Data then treats the entity as existing, calls `merge`, and Hibernate fails with `null identifier`.
-- `existsBy...` before an insert does not stop two requests at once. The UNIQUE constraint does, so map `DuplicateKeyException` to 409. Do not map its parent `DataIntegrityViolationException`: that would hide other broken constraints, which are bugs.
+- `existsBy...` before an insert does not stop two requests at once. The UNIQUE constraint does, and with Hibernate it arrives as `DataIntegrityViolationException`, not `DuplicateKeyException`. `GlobalExceptionHandler` maps it to 409 only when the SQLSTATE is `23505`; other broken constraints are bugs and stay 500.
+- For a caller's mistake throw `InvalidRequestException` (400). `IllegalArgumentException` means a bug and becomes 500.
 
 ## Flyway
-- Every schema change is a new `V<n>__<name>.sql` in the `social_activity` schema. Never edit a migration that is on `main`.
+- Every schema change is a new `V<n>__<name>.sql` in the `social_activity` schema. Never edit a migration that is on `main` or has already run on the shared database.
 - `ddl-auto` stays `validate`: change the entity and the migration in the same commit.
 
 ## Which test
@@ -39,5 +40,6 @@ Copy the style of the nearest existing class first. These rules cover what that 
 
 - Spring Boot 4: `@MockBean` is gone, use `@MockitoBean`. The slice annotations moved to `org.springframework.boot.webmvc.test.autoconfigure` and `org.springframework.boot.data.jpa.test.autoconfigure`.
 - `@DataJpaTest` replaces the datasource by default; add `@AutoConfigureTestDatabase(replace = Replace.NONE)` to keep PostgreSQL. Never use H2.
-- Never run database tests against Supabase. If no test database is set up yet, say so in `worker_done`; do not replace the test with a mock.
+- Database tests run on the shared Supabase dev database through `community-service/.env`: `@Transactional` on the class, random names and emails, `saveAndFlush` or `flush` so constraints are checked before the rollback. Example: `DatabaseIntegrationTest`.
+- If `.env` is missing, say so in `worker_done`. Do not read or print it, and do not replace the test with a mock.
 - **Security in `@WebMvcTest`:** without `spring-boot-starter-security-test` the slice runs no security filters, so a protected endpoint answers 200 to an anonymous call. It is not in the build yet: ask to add it (it also brings `@WithMockUser`), or test 401 and 403 with `@SpringBootTest` over HTTP.

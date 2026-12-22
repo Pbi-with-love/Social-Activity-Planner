@@ -14,9 +14,10 @@ Owner: Opus. Workers read only.
 - Follow the existing layering in `docs/memory/ARCHITECTURE.md`: thin controllers, logic in `service.impl`, mappers for entity↔DTO, errors through `exception` + `GlobalExceptionHandler`.
 - Schema changes only through a new Flyway migration `V<n>__<name>.sql`; never edit an applied one.
 - Messages are only soft-deleted (`deleted_at`). A hard delete of the last message leaves `conversation.last_message_id` null while older messages remain.
-- Tests that need a database must not use the shared Supabase database.
+- The current Supabase database is for development and tests. Production will be a separate database, filled by the same Flyway migrations. Never point tests or a dev `.env` at production.
+- Database tests share that database: put `@Transactional` on the test class so it rolls back, use random names and emails, and never delete or count rows the test did not create.
 - DB connection: `application-dev.yaml` reads `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` from the git-ignored `<service>/.env` (copy `.env.example`) or from environment variables. Run the app from the service folder.
-- A full `./gradlew test`, `check` or `build` runs `contextLoads`, which applies Flyway migrations to that database.
+- A full `./gradlew test`, `check` or `build` runs `contextLoads`, which applies Flyway migrations to that database, even from an unmerged branch. So run only one spec with a migration at a time, and once a migration has run, do not edit it: add the next version.
 
 ## Planner (thesis core)
 When implementing the thesis core, keep planning logic as a pure Java service behind a `PlanningStrategy` interface. It must not depend on HTTP, Spring infrastructure, or database code so multiple strategies can be evaluated against the same inputs.
