@@ -1,3 +1,4 @@
+```mermaid
 ---
 config:
   layout: elk
@@ -9,8 +10,8 @@ erDiagram
         VARCHAR username "UNIQUE"
         VARCHAR email "UNIQUE"
         VARCHAR password_hash
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
     }
     ACTIVITY_GROUP {
         UUID id PK
@@ -18,20 +19,20 @@ erDiagram
         TEXT description
         UUID created_by FK
         UUID conversation_id FK "UNIQUE, NOT NULL"
-        TIMESTAMP created_at
-        TIMESTAMP updated_at
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
     }
     GROUP_MEMBER {
         UUID group_id PK, FK
         UUID user_id PK, FK
         VARCHAR role "owner | admin | member"
-        TIMESTAMP joined_at
+        TIMESTAMPTZ joined_at
     }
     CONVERSATION {
         UUID id PK
         VARCHAR type "group | direct"
         UUID last_message_id FK "nullable, set by trigger"
-        TIMESTAMP created_at
+        TIMESTAMPTZ created_at
     }
     DIRECT_CONVERSATION {
         UUID conversation_id PK, FK
@@ -39,7 +40,7 @@ erDiagram
         UUID user_high FK "CHECK user_low < user_high"
         VARCHAR status "pending | accepted"
         UUID requested_by FK
-        TIMESTAMP created_at
+        TIMESTAMPTZ created_at
     }
     MESSAGE {
         UUID id PK "UUIDv7"
@@ -48,27 +49,30 @@ erDiagram
         UUID batch_id "nullable, multi-send"
         VARCHAR type "text | system"
         TEXT content
-        TIMESTAMP sent_at
-        TIMESTAMP updated_at
-        TIMESTAMP deleted_at "soft delete"
+        TIMESTAMPTZ sent_at
+        TIMESTAMPTZ updated_at
+        TIMESTAMPTZ deleted_at "soft delete"
     }
     READ_STATE {
         UUID user_id PK, FK
         UUID conversation_id PK, FK
         UUID last_read_message_id FK
-        TIMESTAMP updated_at
+        TIMESTAMPTZ updated_at
     }
 
     USERS ||--o{ ACTIVITY_GROUP : "creates"
     USERS ||--o{ GROUP_MEMBER : "joins"
     ACTIVITY_GROUP ||--o{ GROUP_MEMBER : "has"
-    ACTIVITY_GROUP ||--|| CONVERSATION : "group chat"
+    ACTIVITY_GROUP |o--|| CONVERSATION : "group chat"
 
     USERS ||--o{ DIRECT_CONVERSATION : "pairs"
-    DIRECT_CONVERSATION ||--|| CONVERSATION : "direct chat"
+    DIRECT_CONVERSATION |o--|| CONVERSATION : "direct chat"
 
     CONVERSATION ||--o{ MESSAGE : "contains"
-    USERS ||--o{ MESSAGE : "sends"
+    CONVERSATION |o--o| MESSAGE : "last message"
+    USERS |o--o{ MESSAGE : "sends"
 
     USERS ||--o{ READ_STATE : "tracks"
     CONVERSATION ||--o{ READ_STATE : "read by"
+    MESSAGE |o--o{ READ_STATE : "last read"
+```
