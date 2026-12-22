@@ -1,14 +1,18 @@
 package com.socialactivityplanner.community_service.exception;
 
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -18,6 +22,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+  /** PostgreSQL SQLSTATE. */
+  private static final String UNIQUE_VIOLATION = "23505";
 
   // --- 400 Bad Request: validation errors (@Valid) ---
 
@@ -40,10 +47,28 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return ResponseEntity.badRequest().body(problem);
   }
 
+  // --- 400 Bad Request: broken business rule ---
+
+  @ExceptionHandler(InvalidRequestException.class)
+  public ProblemDetail handleInvalidRequest(InvalidRequestException ex) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    problem.setTitle("Invalid Request");
+    problem.setProperty("timestamp", Instant.now());
+    return problem;
+  }
+
+  // --- 401 / 403 from Spring Security: hand back to its filter, which knows who is logged in ---
+
+  @ExceptionHandler({AccessDeniedException.class, AuthenticationException.class})
+  public void rethrowSecurityException(RuntimeException ex) {
+    throw ex;
+  }
+
   // --- 403 Forbidden: access denied / not a member ---
 
-  @ExceptionHandler(GroupAccessDeniedException.class)
-  public ProblemDetail handleAccessDenied(GroupAccessDeniedException ex) {
+  @ExceptionHandler({GroupAccessDeniedException.class, ConversationAccessDeniedException.class})
+  public ProblemDetail handleAccessDenied(RuntimeException ex) {
     log.warn("Access denied: {}", ex.getMessage());
 
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
@@ -86,13 +111,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return problem;
   }
 
-  @ExceptionHandler(IllegalArgumentException.class)
-  public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
-    ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
-    problem.setTitle("Invalid Argument");
-    problem.setProperty("timestamp", Instant.now());
-    return problem;
+  /** Two requests can both pass the "already exists" check; the database then rejects one. */
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  public ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
+    boolean uniqueViolation =
+        ex.getMostSpecificCause() instanceof SQLException sql
+            && UNIQUE_VIOLATION.equals(sql.getSQLState());
+    if (!uniqueViolation) {
+      return handleGeneralError(ex);
+    }
+    return handleDuplicate(new DuplicateResourceException("Resource already exists"));
   }
 
   // --- 500 Internal Server Error: catch-all for unexpected errors ---

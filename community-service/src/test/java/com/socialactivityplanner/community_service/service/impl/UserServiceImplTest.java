@@ -10,7 +10,6 @@ import com.socialactivityplanner.community_service.dto.request.UserUpdateRequest
 import com.socialactivityplanner.community_service.dto.response.UserResponse;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.repository.UserRepository;
-import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +36,7 @@ class UserServiceImplTest {
     userId = UUID.randomUUID();
     user = new User("existing_user", "existing@example.com", "hashed-password");
     ReflectionTestUtils.setField(user, "id", userId);
-    when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userRepository.getByIdOrThrow(userId)).thenReturn(user);
   }
 
   @Test

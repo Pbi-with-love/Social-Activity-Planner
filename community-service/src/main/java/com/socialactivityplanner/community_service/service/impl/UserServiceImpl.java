@@ -5,7 +5,6 @@ import com.socialactivityplanner.community_service.dto.request.UserUpdateRequest
 import com.socialactivityplanner.community_service.dto.response.UserResponse;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.DuplicateResourceException;
-import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.mapper.UserMapper;
 import com.socialactivityplanner.community_service.repository.UserRepository;
 import com.socialactivityplanner.community_service.service.UserService;
@@ -44,10 +43,7 @@ public class UserServiceImpl implements UserService {
 
   @Override
   public UserResponse getCurrentUser(UUID userId) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+    User user = userRepository.getByIdOrThrow(userId);
     return UserMapper.toResponse(user);
   }
 
@@ -56,10 +52,7 @@ public class UserServiceImpl implements UserService {
   @Override
   @Transactional
   public UserResponse updateUserByUserId(UUID userId, UserUpdateRequest request) {
-    User user =
-        userRepository
-            .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+    User user = userRepository.getByIdOrThrow(userId);
 
     if (request.email() != null
         && !user.getEmail().equals(request.email())
