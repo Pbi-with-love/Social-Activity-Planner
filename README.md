@@ -72,7 +72,7 @@ Open decisions: authentication rules, error response format, pagination and sort
 
 ## Running locally
 
-Requires JDK 21 and a running PostgreSQL instance configured for the `dev` profile (see `src/main/resources/application-dev.yaml`).
+Requires JDK 21 and a running PostgreSQL instance. Copy `community-service/.env.example` to `community-service/.env` and fill in your database connection; the `dev` profile loads it when the app runs from `community-service/`.
 
 ```bash
 cd community-service
