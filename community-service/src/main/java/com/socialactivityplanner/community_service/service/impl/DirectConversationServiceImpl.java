@@ -6,6 +6,7 @@ import com.socialactivityplanner.community_service.entity.ConversationType;
 import com.socialactivityplanner.community_service.entity.DirectConversation;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.ConversationAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.InvalidRequestException;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.mapper.DirectConversationMapper;
 import com.socialactivityplanner.community_service.repository.ConversationRepository;
@@ -31,11 +32,11 @@ public class DirectConversationServiceImpl implements DirectConversationService 
   @Transactional
   public DirectConversationResponse requestConversation(UUID requesterId, UUID recipientId) {
     if (requesterId.equals(recipientId)) {
-      throw new IllegalArgumentException("Cannot start a direct conversation with yourself");
+      throw new InvalidRequestException("Cannot start a direct conversation with yourself");
     }
 
-    // shortcut: two simultaneous requests for the same pair hit the UNIQUE constraint and fail with
-    // 500; map DataIntegrityViolationException to a retry/409 if that shows up in practice
+    // shortcut: two simultaneous requests for the same pair hit the UNIQUE constraint and one
+    // gets 409; retry the lookup instead if that shows up in practice
     Optional<DirectConversation> existing = findByPair(requesterId, recipientId);
     if (existing.isPresent()) {
       return DirectConversationMapper.toResponse(existing.get());

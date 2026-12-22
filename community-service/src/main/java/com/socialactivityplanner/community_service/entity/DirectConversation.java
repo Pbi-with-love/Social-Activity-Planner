@@ -61,7 +61,6 @@ public class DirectConversation {
     this.userHigh = requesterIsLow ? recipient : requester;
     this.requestedBy = requester;
     this.status = DirectConversationStatus.PENDING;
-    this.conversationId = conversation.getId();
   }
 
   public boolean isParticipant(UUID userId) {

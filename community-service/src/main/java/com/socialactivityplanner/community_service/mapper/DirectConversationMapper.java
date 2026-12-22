@@ -9,7 +9,7 @@ public final class DirectConversationMapper {
 
   public static DirectConversationResponse toResponse(DirectConversation chat) {
     return new DirectConversationResponse(
-        chat.getConversationId(),
+        chat.getConversation().getId(),
         chat.getRequestedBy().getId(),
         chat.getRecipient().getId(),
         chat.getStatus(),

@@ -15,6 +15,7 @@ import com.socialactivityplanner.community_service.entity.DirectConversation;
 import com.socialactivityplanner.community_service.entity.DirectConversationStatus;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.ConversationAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.InvalidRequestException;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.repository.ConversationRepository;
 import com.socialactivityplanner.community_service.repository.DirectConversationRepository;
@@ -68,6 +69,11 @@ class DirectConversationServiceImplTest {
     assertEquals(HIGH, response.requestedById());
     assertEquals(LOW, response.recipientId());
     assertEquals(DirectConversationStatus.PENDING, response.status());
+  }
+
+  @Test
+  void requestRejectsChatWithYourself() {
+    assertThrows(InvalidRequestException.class, () -> service.requestConversation(LOW, LOW));
   }
 
   @Test
