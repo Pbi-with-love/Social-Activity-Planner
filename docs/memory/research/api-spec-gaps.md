@@ -1,0 +1,19 @@
+# API and event spec gaps
+
+Question: Which behaviours do REST and event-driven specs most often leave out, so bugs or security holes appear later?
+
+Findings 1-6 are fetch summaries, not verbatim text. Findings 7 and 9 quote the source.
+1. Object-level authz (OWASP API1:2023): For every endpoint taking an ID (group, message, user), what check proves the caller may act on that object, not just that they are logged in? Source: https://api-security.owasp.org/editions/2023/en/0x11-t10 (redirected from owasp.org; fetched).
+2. Property-level authz (OWASP API3:2023): For each request and response body, which fields may the client set or see? Example: can a member set their own role? Source: same URL. Fetch summary says the root cause is missing or improper object-property authorization.
+3. Resource consumption (OWASP API4:2023): What are the caps on page size, message length, group size, and request rate? Source: same URL. Fetch summary says unbounded use leads to DoS or higher operating cost.
+4. Errors (RFC 9457): What `type`, `title`, `status`, and `detail` does each error return, and does any detail leak internals? If `type` is absent it defaults to `about:blank`; extension members are allowed and clients must ignore unknown ones. Source: https://www.rfc-editor.org/rfc/rfc9457.html (fetched).
+5. Transactional outbox: Is the event written in the same DB transaction as the state change? The relay may publish a message more than once. Source: https://microservices.io/patterns/data/transactional-outbox.html (fetched).
+6. Idempotent consumer: Where are processed message IDs stored, and is that insert in the same transaction as the business write? Source: https://microservices.io/patterns/communication-style/idempotent-consumer.html (fetched).
+7. PATCH missing vs null: Does the spec say an absent field stays unchanged and an explicit `null` clears it? RFC 7396: "Null values in the merge patch are given special meaning to indicate the removal of existing values in the target." It never defines "missing." Arrays and non-objects are replaced whole: "it is not possible to patch part of a target that is not an object, such as to replace just some of the values in an array." Source: https://www.rfc-editor.org/rfc/rfc7396 (fetched).
+8. Artemis redelivery and DLQ: What happens after failed deliveries, and is a dead-letter address set per queue? Source: https://artemis.apache.org/components/artemis/documentation/latest/undelivered-messages.html (fetched; the activemq.apache.org URL 301-redirects here). Quotes: "By default, messages are redelivered 10 times at the maximum." "By default, there is no redelivery delay." "If a `dead-letter-address` is not specified, messages will be removed after `max-delivery-attempts` unsuccessful attempts." The page gives no default DLQ name.
+
+Inference (not from a fetched source): RFC 7396 gives null only one meaning (remove), so a field that needs "clear" and "leave alone" plus a value needs a third state (absent, null, value) in the PATCH DTO. The RFC is silent on null for non-nullable columns, so the spec must decide that. Without a dead-letter address, a poison message is dropped after 10 attempts, so each queue's spec needs a named DLQ.
+
+Not verified: Artemis duplicate detection (`_AMQ_DUPL_ID`, cache size, persistence): the page redirected and I did not open it within budget. JPA `@Version` and lost updates, and Spring Data's new-entity rule: the Spring Data URL I tried (/jpa/auditing.html) returned 404, so the locking and `isNew` text is unread. Also unverified: unique-constraint races, POST idempotency keys, cursor pagination limits, ordering, schema evolution.
+
+Recommendation: Add findings 7 and 8 to the checklist as questions now (tri-state PATCH field, named DLQ per queue). Before writing locking or dedup rules, open the Spring Data JPA locking section and the Artemis duplicate-detection page.

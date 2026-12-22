@@ -9,9 +9,11 @@ Owner: Opus. Workers read only.
 - Secrets (DB password, broker URL, API keys) come from environment variables, never from tracked files.
 
 ## BE
-- Test: `cd <service> && ./gradlew test`. Formatting: google-java-format via Spotless, so `./gradlew spotlessCheck` must pass (`spotlessApply` fixes it).
+- Java and Spring rules: `.agents/skills/be-spring-boot/SKILL.md`.
+- Test: `cd <service> && ./gradlew test --rerun`. Formatting: google-java-format via Spotless, so `./gradlew spotlessCheck` must pass (`spotlessApply` fixes it).
 - Follow the existing layering in `docs/memory/ARCHITECTURE.md`: thin controllers, logic in `service.impl`, mappers for entity↔DTO, errors through `exception` + `GlobalExceptionHandler`.
 - Schema changes only through a new Flyway migration `V<n>__<name>.sql`; never edit an applied one.
+- Messages are only soft-deleted (`deleted_at`). A hard delete of the last message leaves `conversation.last_message_id` null while older messages remain.
 - Tests that need a database must not use the shared Supabase database.
 - DB connection: `application-dev.yaml` reads `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` from the git-ignored `<service>/.env` (copy `.env.example`) or from environment variables. Run the app from the service folder.
 - A full `./gradlew test`, `check` or `build` runs `contextLoads`, which applies Flyway migrations to that database.

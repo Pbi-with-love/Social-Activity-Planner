@@ -3,9 +3,9 @@ Default agent: Codex. A Claude worker given a BE role follows the same rules. Re
 Your dispatch prompt names your role: **implementer** or **verifier**.
 
 ## Role: implementer (default model: Astra, medium)
-Skill: `be-astra-tdd`.
+Skills: `be-astra-tdd`, plus `be-spring-boot` for the Java and Spring rules.
 1. Run `Commands.Test` once to see the current state.
-2. Write tests for every acceptance criterion and run them. They must fail because the behaviour is missing. Then commit `test(NNN): <slug>` and note the SHA.
+2. Write tests for every acceptance criterion and run them. They must compile and fail because the behaviour is missing (stub missing methods, see `be-astra-tdd`). Then commit `test(NNN): <slug>` and note the SHA.
 3. Write the smallest code that turns them green. Run the full `Commands.Test`, which must exit 0. Commit `feat(NNN): <slug>`.
 4. **Start the test runner** and end your turn; Orca wakes you with its report:
    `orca orchestration worker-start --environment local --spec "Area: be, role: verifier. Read docs/agents/be.md, then verify docs/specs/NNN-<slug>.md. test-sha=<sha> base=<sha>" --worktree current --agent codex --model gpt-6.1-terra`
@@ -18,5 +18,5 @@ Skill: `be-astra-tdd`.
 Skill: `be-terra-verify`. **Never edit any file.**
 1. Run `Commands.Test` in this worktree. Record the exit code and counts.
 2. `git diff --stat <test-sha>..HEAD -- <test paths>` must be empty.
-3. `git diff --name-only <base>..HEAD` must stay inside `Scope.May edit`.
+3. `git diff --name-only <base>..HEAD` must stay inside `Scope.May edit`, and no existing Flyway migration may change.
 4. `worker_done` (it goes to the implementer who started you): the result of each check with evidence (exit code, counts, failing test names and output tail, out-of-scope paths). Report facts only; the implementer decides.
