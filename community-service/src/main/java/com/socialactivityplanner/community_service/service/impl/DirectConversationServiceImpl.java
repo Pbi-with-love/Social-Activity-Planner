@@ -6,6 +6,7 @@ import com.socialactivityplanner.community_service.entity.ConversationType;
 import com.socialactivityplanner.community_service.entity.DirectConversation;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.ConversationAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.exception.InvalidRequestException;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.mapper.DirectConversationMapper;
@@ -32,7 +33,8 @@ public class DirectConversationServiceImpl implements DirectConversationService 
   @Transactional
   public DirectConversationResponse requestConversation(UUID requesterId, UUID recipientId) {
     if (requesterId.equals(recipientId)) {
-      throw new InvalidRequestException("Cannot start a direct conversation with yourself");
+      throw new InvalidRequestException(
+          ErrorCode.CANNOT_CHAT_WITH_SELF, "Cannot start a direct conversation with yourself");
     }
 
     // shortcut: two simultaneous requests for the same pair hit the UNIQUE constraint and one
@@ -60,13 +62,16 @@ public class DirectConversationServiceImpl implements DirectConversationService 
             .findById(conversationId)
             .orElseThrow(() ->
                 new ResourceNotFoundException(
+                    ErrorCode.CONVERSATION_NOT_FOUND,
                     "Direct conversation not found with id: " + conversationId));
 
     if (!chat.isParticipant(userId)) {
-      throw new ConversationAccessDeniedException("You are not a participant of this conversation");
+      throw new ConversationAccessDeniedException(
+          ErrorCode.NOT_A_PARTICIPANT, "You are not a participant of this conversation");
     }
     if (chat.getRequestedBy().getId().equals(userId)) {
-      throw new ConversationAccessDeniedException("You cannot accept your own request");
+      throw new ConversationAccessDeniedException(
+          ErrorCode.CANNOT_ACCEPT_OWN_REQUEST, "You cannot accept your own request");
     }
 
     chat.accept();

@@ -5,6 +5,7 @@ import com.socialactivityplanner.community_service.dto.request.UserUpdateRequest
 import com.socialactivityplanner.community_service.dto.response.UserResponse;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.DuplicateResourceException;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.mapper.UserMapper;
 import com.socialactivityplanner.community_service.repository.UserRepository;
 import com.socialactivityplanner.community_service.service.UserService;
@@ -27,10 +28,10 @@ public class UserServiceImpl implements UserService {
   @Transactional
   public UserResponse createUser(UserCreateRequest request) {
     if (userRepository.existsByEmail(request.email())) {
-      throw new DuplicateResourceException("Email already in use: " + request.email());
+      throw new DuplicateResourceException(ErrorCode.EMAIL_TAKEN, "Email already in use");
     }
     if (userRepository.existsByUserName(request.userName())) {
-      throw new DuplicateResourceException("Username already taken: " + request.userName());
+      throw new DuplicateResourceException(ErrorCode.USERNAME_TAKEN, "Username already taken");
     }
 
     User user =
@@ -57,12 +58,12 @@ public class UserServiceImpl implements UserService {
     if (request.email() != null
         && !user.getEmail().equals(request.email())
         && userRepository.existsByEmail(request.email())) {
-      throw new DuplicateResourceException("Email already in use: " + request.email());
+      throw new DuplicateResourceException(ErrorCode.EMAIL_TAKEN, "Email already in use");
     }
     if (request.userName() != null
         && !user.getUserName().equals(request.userName())
         && userRepository.existsByUserName(request.userName())) {
-      throw new DuplicateResourceException("Username already taken: " + request.userName());
+      throw new DuplicateResourceException(ErrorCode.USERNAME_TAKEN, "Username already taken");
     }
 
     user.updateProfile(request.userName(), request.email());

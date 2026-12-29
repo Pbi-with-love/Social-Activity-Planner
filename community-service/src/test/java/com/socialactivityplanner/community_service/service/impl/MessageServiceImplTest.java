@@ -15,6 +15,7 @@ import com.socialactivityplanner.community_service.entity.ConversationType;
 import com.socialactivityplanner.community_service.entity.Message;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.ConversationAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.repository.MessageRepository;
 import com.socialactivityplanner.community_service.repository.UserRepository;
 import java.util.List;
@@ -53,7 +54,7 @@ class MessageServiceImplTest {
   @Test
   void sendMessageRejectsNonParticipant() {
     when(accessChecker.requireParticipant(conversationId, userId))
-        .thenThrow(new ConversationAccessDeniedException("no"));
+        .thenThrow(new ConversationAccessDeniedException(ErrorCode.NOT_A_PARTICIPANT, "no"));
 
     assertThrows(
         ConversationAccessDeniedException.class,

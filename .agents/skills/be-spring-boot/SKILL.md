@@ -15,7 +15,7 @@ Copy the style of the nearest existing class first. These rules cover what that 
 - Service: `@Service @RequiredArgsConstructor @Transactional(readOnly = true)` on the class, `@Transactional` on each write method. Constructor injection only.
 - The caller's id comes from the authenticated principal, never from the request body or a query parameter. Check permissions in the service.
 - DTOs are records in `dto.request` (Jakarta Validation) and `dto.response`; convert with the static classes in `mapper`. Never return an entity or `passwordHash`.
-- Errors: throw a domain exception from `exception` and map it to a `ProblemDetail` in `GlobalExceptionHandler`. No try/catch in controllers.
+- Errors: throw an `ApiException` subclass with an `ErrorCode`; the handler does the rest. No try/catch in controllers. Codes and steps: `docs/error-handling.md`.
 
 ## JPA
 - Entities: `@Getter`, protected no-args constructor, a constructor that checks required fields, and named methods for changes (`changeRole`). No `@Data`, no public setters.
@@ -24,7 +24,7 @@ Copy the style of the nearest existing class first. These rules cover what that 
 - Enums are stored in lowercase through `LowercaseEnumConverter`, to match the CHECK constraints.
 - `@CreationTimestamp` and `@UpdateTimestamp` are set at flush. Before mapping a response that contains them, call `saveAndFlush` (create) or `flush` (update), and map the returned instance; otherwise they are null or old.
 - With `@MapsId` on a single-column id, do not set the id yourself. Spring Data then treats the entity as existing, calls `merge`, and Hibernate fails with `null identifier`.
-- `existsBy...` before an insert does not stop two requests at once. The UNIQUE constraint does, and with Hibernate it arrives as `DataIntegrityViolationException`, not `DuplicateKeyException`. `GlobalExceptionHandler` maps it to 409 only when the SQLSTATE is `23505`; other broken constraints are bugs and stay 500.
+- `existsBy...` before an insert does not stop two requests at once. The UNIQUE constraint does, and with Hibernate it arrives as `DataIntegrityViolationException`, not `DuplicateKeyException`. `GlobalExceptionHandler` maps it to 409 only when the SQLSTATE is `23505`, and picks the code by constraint name; other broken constraints are bugs and stay 500.
 - For a caller's mistake throw `InvalidRequestException` (400). `IllegalArgumentException` means a bug and becomes 500.
 
 ## Flyway

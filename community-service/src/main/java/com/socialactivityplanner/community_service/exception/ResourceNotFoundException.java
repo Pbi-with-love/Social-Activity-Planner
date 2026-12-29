@@ -1,8 +1,9 @@
 package com.socialactivityplanner.community_service.exception;
 
-public class ResourceNotFoundException extends RuntimeException {
+import org.springframework.http.HttpStatus;
 
-  public ResourceNotFoundException(String message) {
-    super(message);
+public class ResourceNotFoundException extends ApiException {
+  public ResourceNotFoundException(ErrorCode code, String message) {
+    super(HttpStatus.NOT_FOUND, "Resource Not Found", code, message);
   }
 }

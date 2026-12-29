@@ -1,7 +1,9 @@
 package com.socialactivityplanner.community_service.service.impl;
 
 import com.socialactivityplanner.community_service.entity.Conversation;
+import com.socialactivityplanner.community_service.entity.ConversationType;
 import com.socialactivityplanner.community_service.exception.ConversationAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.repository.ConversationRepository;
 import com.socialactivityplanner.community_service.repository.DirectConversationRepository;
@@ -24,7 +26,9 @@ class ConversationAccessChecker {
         conversationRepository
             .findById(conversationId)
             .orElseThrow(() ->
-                new ResourceNotFoundException("Conversation not found with id: " + conversationId));
+                new ResourceNotFoundException(
+                    ErrorCode.CONVERSATION_NOT_FOUND,
+                    "Conversation not found with id: " + conversationId));
 
     boolean allowed =
         switch (conversation.getType()) {
@@ -34,8 +38,22 @@ class ConversationAccessChecker {
         };
 
     if (!allowed) {
-      throw new ConversationAccessDeniedException("You are not a participant of this conversation");
+      if (isPendingParticipant(conversation, userId)) {
+        throw new ConversationAccessDeniedException(
+            ErrorCode.CHAT_NOT_ACCEPTED, "This chat has not been accepted yet");
+      }
+      throw new ConversationAccessDeniedException(
+          ErrorCode.NOT_A_PARTICIPANT, "You are not a participant of this conversation");
     }
     return conversation;
+  }
+
+  /** Only called for someone already refused, so being in the chat means it is still pending. */
+  private boolean isPendingParticipant(Conversation conversation, UUID userId) {
+    return conversation.getType() == ConversationType.DIRECT
+        && directConversationRepository
+            .findById(conversation.getId())
+            .filter(chat -> chat.isParticipant(userId))
+            .isPresent();
   }
 }

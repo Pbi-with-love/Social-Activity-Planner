@@ -1,6 +1,7 @@
 package com.socialactivityplanner.community_service.repository;
 
 import com.socialactivityplanner.community_service.entity.User;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,6 +17,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
   default User getByIdOrThrow(UUID id) {
     return findById(id)
-        .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
+        .orElseThrow(() ->
+            new ResourceNotFoundException(
+                ErrorCode.USER_NOT_FOUND, "User not found with id: " + id));
   }
 }
