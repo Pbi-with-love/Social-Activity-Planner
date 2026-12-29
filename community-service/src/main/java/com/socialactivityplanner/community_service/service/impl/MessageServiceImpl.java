@@ -6,6 +6,7 @@ import com.socialactivityplanner.community_service.entity.Conversation;
 import com.socialactivityplanner.community_service.entity.Message;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.ConversationAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.mapper.MessageMapper;
 import com.socialactivityplanner.community_service.repository.MessageRepository;
@@ -66,11 +67,14 @@ public class MessageServiceImpl implements MessageService {
         messageRepository
             .findByIdAndConversationId(messageId, conversationId)
             .orElseThrow(() ->
-                new ResourceNotFoundException("Message not found in conversation: " + messageId));
+                new ResourceNotFoundException(
+                    ErrorCode.MESSAGE_NOT_FOUND,
+                    "Message not found in conversation: " + messageId));
 
     // System messages have no sender, so nobody can edit them
     if (message.getSender() == null || !message.getSender().getId().equals(userId)) {
-      throw new ConversationAccessDeniedException("You can only edit your own messages");
+      throw new ConversationAccessDeniedException(
+          ErrorCode.NOT_MESSAGE_SENDER, "You can only edit your own messages");
     }
 
     message.editContent(request.content());

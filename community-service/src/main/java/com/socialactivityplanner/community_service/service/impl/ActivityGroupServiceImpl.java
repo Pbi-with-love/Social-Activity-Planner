@@ -14,7 +14,9 @@ import com.socialactivityplanner.community_service.entity.GroupMemberId;
 import com.socialactivityplanner.community_service.entity.GroupRole;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.AlreadyMemberException;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.exception.GroupAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.OwnerCannotChangeException;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.mapper.ActivityGroupMapper;
 import com.socialactivityplanner.community_service.mapper.GroupMemberMapper;
@@ -104,10 +106,11 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
 
     GroupRole role = request.role() != null ? request.role() : GroupRole.MEMBER;
     if (role == GroupRole.OWNER) {
-      throw new GroupAccessDeniedException("A group can only have the owner it was created with");
+      throw new OwnerCannotChangeException("A group can only have the owner it was created with");
     }
     if (role == GroupRole.ADMIN && caller.getRole() != GroupRole.OWNER) {
-      throw new GroupAccessDeniedException("Only the group owner can add admins");
+      throw new GroupAccessDeniedException(
+          ErrorCode.ROLE_NOT_ALLOWED, "Only the group owner can add admins");
     }
 
     User newMember = userRepository.getByIdOrThrow(request.userId());
@@ -122,7 +125,8 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
   @Override
   public List<GroupMemberResponse> getMembers(UUID groupId) {
     if (!groupRepository.existsById(groupId)) {
-      throw new ResourceNotFoundException("Group not found with id: " + groupId);
+      throw new ResourceNotFoundException(
+          ErrorCode.GROUP_NOT_FOUND, "Group not found with id: " + groupId);
     }
 
     return groupMemberRepository.findByIdGroupId(groupId).stream()
@@ -139,10 +143,10 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
 
     GroupMember target = findMemberOrThrow(groupId, memberId);
     if (target.getRole() == GroupRole.OWNER) {
-      throw new GroupAccessDeniedException("The role of the group owner cannot be changed");
+      throw new OwnerCannotChangeException("The role of the group owner cannot be changed");
     }
     if (request.role() == GroupRole.OWNER) {
-      throw new GroupAccessDeniedException("Transferring group ownership is not supported");
+      throw new OwnerCannotChangeException("Transferring group ownership is not supported");
     }
 
     target.changeRole(request.role());
@@ -156,20 +160,23 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
     GroupMember caller = requireMember(groupId, userId);
     GroupMember target = findMemberOrThrow(groupId, memberId);
 
-    if (target.getRole() == GroupRole.OWNER) {
-      throw new GroupAccessDeniedException(
-          "The group owner cannot be removed; delete the group instead");
-    }
-
     boolean leavingSelf = memberId.equals(userId);
     if (!leavingSelf) {
       if (!MANAGER_ROLES.contains(caller.getRole())) {
         throw new GroupAccessDeniedException(
+            ErrorCode.ROLE_NOT_ALLOWED,
             "You do not have permission to remove members from this group");
       }
       if (target.getRole() == GroupRole.ADMIN && caller.getRole() != GroupRole.OWNER) {
-        throw new GroupAccessDeniedException("Only the group owner can remove an admin");
+        throw new GroupAccessDeniedException(
+            ErrorCode.ROLE_NOT_ALLOWED, "Only the group owner can remove an admin");
       }
+    }
+
+    // After the permission checks, so a plain member gets 403 and not this
+    if (target.getRole() == GroupRole.OWNER) {
+      throw new OwnerCannotChangeException(
+          "The group owner cannot be removed; delete the group instead");
     }
 
     groupMemberRepository.delete(target);
@@ -180,19 +187,25 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
   private ActivityGroup findGroupOrThrow(UUID groupId) {
     return groupRepository
         .findById(groupId)
-        .orElseThrow(() -> new ResourceNotFoundException("Group not found with id: " + groupId));
+        .orElseThrow(() ->
+            new ResourceNotFoundException(
+                ErrorCode.GROUP_NOT_FOUND, "Group not found with id: " + groupId));
   }
 
   private GroupMember findMemberOrThrow(UUID groupId, UUID memberId) {
     return groupMemberRepository
         .findById(new GroupMemberId(groupId, memberId))
-        .orElseThrow(() -> new ResourceNotFoundException("Member not found in group: " + memberId));
+        .orElseThrow(() ->
+            new ResourceNotFoundException(
+                ErrorCode.MEMBER_NOT_FOUND, "Member not found in group: " + memberId));
   }
 
   private GroupMember requireMember(UUID groupId, UUID userId) {
     return groupMemberRepository
         .findById(new GroupMemberId(groupId, userId))
-        .orElseThrow(() -> new GroupAccessDeniedException("You are not a member of this group"));
+        .orElseThrow(() ->
+            new GroupAccessDeniedException(
+                ErrorCode.NOT_A_MEMBER, "You are not a member of this group"));
   }
 
   private GroupMember requireRole(
@@ -200,7 +213,7 @@ public class ActivityGroupServiceImpl implements ActivityGroupService {
     GroupMember member = requireMember(groupId, userId);
     if (!allowed.contains(member.getRole())) {
       throw new GroupAccessDeniedException(
-          "You do not have permission to " + action + " this group");
+          ErrorCode.ROLE_NOT_ALLOWED, "You do not have permission to " + action + " this group");
     }
     return member;
   }

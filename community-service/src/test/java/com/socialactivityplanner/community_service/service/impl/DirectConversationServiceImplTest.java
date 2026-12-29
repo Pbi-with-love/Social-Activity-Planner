@@ -15,6 +15,7 @@ import com.socialactivityplanner.community_service.entity.DirectConversation;
 import com.socialactivityplanner.community_service.entity.DirectConversationStatus;
 import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.ConversationAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.exception.InvalidRequestException;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.repository.ConversationRepository;
@@ -93,7 +94,8 @@ class DirectConversationServiceImplTest {
     when(directConversationRepository.findByUserLowIdAndUserHighId(LOW, HIGH))
         .thenReturn(Optional.empty());
     when(userRepository.getByIdOrThrow(LOW)).thenReturn(low);
-    when(userRepository.getByIdOrThrow(HIGH)).thenThrow(new ResourceNotFoundException("no user"));
+    when(userRepository.getByIdOrThrow(HIGH))
+        .thenThrow(new ResourceNotFoundException(ErrorCode.USER_NOT_FOUND, "no user"));
 
     assertThrows(ResourceNotFoundException.class, () -> service.requestConversation(LOW, HIGH));
     verify(conversationRepository, never()).save(any());

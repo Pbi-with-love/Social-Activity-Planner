@@ -1,8 +1,10 @@
 package com.socialactivityplanner.community_service.exception;
 
-/** The caller sent something that is not allowed; the message is shown to them. */
-public class InvalidRequestException extends RuntimeException {
-  public InvalidRequestException(String message) {
-    super(message);
+import org.springframework.http.HttpStatus;
+
+/** The caller sent something that is not allowed. */
+public class InvalidRequestException extends ApiException {
+  public InvalidRequestException(ErrorCode code, String message) {
+    super(HttpStatus.BAD_REQUEST, "Invalid Request", code, message);
   }
 }

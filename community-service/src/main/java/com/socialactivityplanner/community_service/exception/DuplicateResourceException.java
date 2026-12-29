@@ -1,8 +1,9 @@
 package com.socialactivityplanner.community_service.exception;
 
-public class DuplicateResourceException extends RuntimeException {
+import org.springframework.http.HttpStatus;
 
-  public DuplicateResourceException(String message) {
-    super(message);
+public class DuplicateResourceException extends ApiException {
+  public DuplicateResourceException(ErrorCode code, String message) {
+    super(HttpStatus.CONFLICT, "Duplicate Resource", code, message);
   }
 }

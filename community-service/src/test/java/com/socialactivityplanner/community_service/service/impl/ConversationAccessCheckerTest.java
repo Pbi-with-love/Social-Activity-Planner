@@ -1,13 +1,17 @@
 package com.socialactivityplanner.community_service.service.impl;
 
 import static com.socialactivityplanner.community_service.TestEntities.withId;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 import com.socialactivityplanner.community_service.entity.Conversation;
 import com.socialactivityplanner.community_service.entity.ConversationType;
+import com.socialactivityplanner.community_service.entity.DirectConversation;
+import com.socialactivityplanner.community_service.entity.User;
 import com.socialactivityplanner.community_service.exception.ConversationAccessDeniedException;
+import com.socialactivityplanner.community_service.exception.ErrorCode;
 import com.socialactivityplanner.community_service.exception.ResourceNotFoundException;
 import com.socialactivityplanner.community_service.repository.ConversationRepository;
 import com.socialactivityplanner.community_service.repository.DirectConversationRepository;
@@ -76,14 +80,22 @@ class ConversationAccessCheckerTest {
   }
 
   @Test
-  void directOutsiderOrPendingIsDenied() {
-    givenConversation(ConversationType.DIRECT);
-    when(directConversationRepository.isAcceptedParticipant(conversationId, userId))
-        .thenReturn(false);
+  void pendingChatTellsAParticipantButNotAnOutsider() {
+    Conversation direct = givenConversation(ConversationType.DIRECT);
+    User me = withId(new User("me", "me@example.com", "hash"), userId);
+    User other = withId(new User("other", "other@example.com", "hash"), UUID.randomUUID());
+    when(directConversationRepository.findById(conversationId))
+        .thenReturn(Optional.of(new DirectConversation(direct, other, me)));
 
-    assertThrows(
-        ConversationAccessDeniedException.class,
-        () -> checker.requireParticipant(conversationId, userId));
+    assertEquals(ErrorCode.CHAT_NOT_ACCEPTED, deniedCode(userId));
+    assertEquals(ErrorCode.NOT_A_PARTICIPANT, deniedCode(UUID.randomUUID()));
+  }
+
+  private ErrorCode deniedCode(UUID caller) {
+    return assertThrows(
+            ConversationAccessDeniedException.class,
+            () -> checker.requireParticipant(conversationId, caller))
+        .getCode();
   }
 
   private Conversation givenConversation(ConversationType type) {

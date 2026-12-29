@@ -1,8 +1,9 @@
 package com.socialactivityplanner.community_service.exception;
 
-public class GroupAccessDeniedException extends RuntimeException {
+import org.springframework.http.HttpStatus;
 
-  public GroupAccessDeniedException(String message) {
-    super(message);
+public class GroupAccessDeniedException extends ApiException {
+  public GroupAccessDeniedException(ErrorCode code, String message) {
+    super(HttpStatus.FORBIDDEN, "Access Denied", code, message);
   }
 }
